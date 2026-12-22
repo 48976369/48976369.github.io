@@ -93,6 +93,13 @@ a{color:var(--teal);font-weight:650;text-underline-offset:3px}
 @media(max-width:520px){.tools>a,.tools button{padding:6px 4px}.tools .getBundle{padding:7px 8px}.mast h1{font-size:18px}.tools{gap:2px}.mode #print{padding:4px 9px}#offlineLine{margin-bottom:11px}.librow{gap:6px}.librow a{padding:5px 12px}.librow>span{flex:1 1 100%}}
 @media(max-width:365px){.tools .getBundle{margin:0}.tools{justify-content:space-between}.tools>a,.tools button{padding-left:2px;padding-right:2px;font-size:13px}}
 }
+</style><style>
+.pwbar{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}.pwfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:10px;margin:10px 0}
+.pwfields>label,.pwfields>div{padding:10px;border-radius:9px;background:#eff6f6;min-width:0;overflow-wrap:anywhere}
+.pwfields input{display:block;width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;margin-top:4px}
+#makepw,.pact{background:var(--teal);color:white}.pact{margin:5px 0}#pwmsg{color:#923e0b;font-weight:bold}
+#mailsetup h3,#access h3{margin-top:14px}#mailsetup button,#sshtests button{font:14px var(--mono);max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media print{#mailsetup,.pwfields>div{break-inside:avoid}#access .hideprint,#mailsetup .hideprint{display:none!important}}
 </style></head>
 <body>
 <main>
@@ -141,12 +148,40 @@ a{color:var(--teal);font-weight:650;text-underline-offset:3px}
 <div id="rrnote" class="success" hidden></div>
 <details id="raw" class="hideprint"><summary>展開指令，手動複製或逐行對照</summary><div id="commands"></div></details>
 </section>
+<section id="access">
+<h2><span class="num">01b</span>設定 SSH 和信箱密碼</h2>
+<p>已有帳密且能登入、互寄就跳過。新做的話，先按「產生練習密碼」，也可以直接填老師指定的密碼。</p>
+<div class="hideprint">
+<div class="pwbar"><button id="makepw">產生練習密碼</button><button id="see">顯示密碼</button><button id="wipe">清空欄位</button></div>
+<div class="pwfields"><label>SSH · labadmin<input id="pw0" type="password" autocomplete="off" spellcheck="false" placeholder="填入或自動產生"></label><label>信箱 · pc0<input id="pw1" type="password" autocomplete="off" spellcheck="false" placeholder="填入或自動產生"></label><label>信箱 · pc1<input id="pw2" type="password" autocomplete="off" spellcheck="false" placeholder="填入或自動產生"></label></div>
+<p class="hint">只補空欄。請用實驗專用密碼，網頁不會上傳或儲存。重新整理前記下密碼，複製時剪貼簿會含明文。</p>
+<p id="pwmsg" role="status"></p></div>
+<h3>在每台 Router 的 CLI 看到 # 後操作</h3>
+<p>若是 &gt;，先輸入 <code>enable</code>。以下只改 labadmin 登入密碼，不改 enable 密碼。先用 <code>show ip ssh</code> 檢查。</p>
+<div class="hideprint"><button class="pact" id="resetssh">SSH 已啟用 · 複製改密碼指令</button>
+<p>尚未啟用時，先完成第 01 步的主機命名，再按順序貼 A、B。已有 RSA 金鑰時，若問是否替換，答 no 保留。</p>
+<button class="pact" id="initssh">A　複製帳號與 RSA 指令</button>
+<p>看到 <code>How many bits</code> 才輸入 <b>2048</b>，等回到 (config)#。</p>
+<button class="pact" id="finishssh">B　複製 SSH v2 與存檔指令</button>
+<details><summary>看指令範本（複製按鈕會代入密碼）</summary><pre id="sample"></pre></details></div>
+<p>PC0 → Desktop → Command Prompt，逐台測試。輸入 SSH 密碼時畫面不顯示字元，登入後輸入 exit。</p>
+<div id="sshtests" class="pwbar"></div></section>
 <section>
 <h2><span class="num">02</span>PC 和伺服器</h2>
 <p id="hostintro" class="hint"></p>
 <div class="scroll"><table class="hosts" id="hosts"></table></div>
 <div id="extra"></div>
 </section>
+<section id="mailsetup"><h2><span class="num">02b</span>設定信箱並互寄一封信</h2>
+<h3>1　MAIL Server → Services → EMAIL</h3>
+<p>SMTP 和 POP3 都選 On。Domain Name 填 <b>lab12.com</b>，按 Set。下表每個帳號各做一次，User 填 pc0 或 pc1，Password 貼該列密碼，按 +。已有帳號要改密碼，選該帳號 → 填新密碼 → Change Password。</p>
+<h3>2　PC0、PC1 → Desktop → Email → Configure Mail</h3>
+<p>兩台的 Incoming 和 Outgoing Mail Server 都填 <span id="mailaddr"></span>。密碼按鈕使用上方 01b 的欄位，伺服器和對應 PC 各貼一次。完成後按 Save。</p>
+<div id="mailrows" class="pwfields"></div>
+<h3>3　PC0 寄出 → PC1 回覆 → PC0 收信</h3>
+<p>PC0 按 Compose，To 填 <span id="mailto1"></span>，Subject 填 Lab12 Test，內容填 Hello，按 Send。</p>
+<p>PC1 按 Receive，打開信 → Reply → 輸入 OK → Send。PC0 按 Receive，看到回信就完成。</p>
+<p class="hint">Invalid email address 就檢查完整信箱與半形 @。SMTP authentication failure 先核對寄件端的帳號與密碼，User Name 只填 pc0 或 pc1。收信失敗查 POP3，逾時先測 <span id="mailping"></span>。</p></section>
 <section id="ts">
 <h2><span class="num">03</span>回 PC0 測試並存檔</h2>
 <p class="hint">Desktop → Command Prompt。點一格複製一行，等上一行跑完再測下一行。</p>
@@ -267,17 +302,53 @@ function table(headers,rows){
 function test(name,value,note){
  return copyButton('<b>'+name+'</b><code>'+esc(value)+'</code><small>'+note+'</small>',value,value,'test');
 }
+
+const keys=['pw0','pw1','pw2'].map($);
+const first='configure terminal\nip domain-name lab12.example\nusername labadmin secret ';
+const last='ip ssh version 2\nline vty 0 15\nlogin local\ntransport input ssh\nend\nwrite memory\nshow ip ssh';
+const rsa='\ncrypto key generate rsa';
+const reset=p=>'configure terminal\nusername labadmin secret '+p+'\nend\nwrite memory';
+$('sample').textContent='已啟用 SSH\n'+reset('<SSH_PASSWORD>')+'\n\n新建 A\n'+first+'<SSH_PASSWORD>'+rsa+'\n\n等提示後輸入 2048\n\n新建 B\n'+last;
+function hideCopy(){$('text').value='';$('fallback').hidden=true;$('pwmsg').textContent=''}
+keys.forEach(k=>k.oninput=hideCopy);
+$('makepw').onclick=()=>{
+ hideCopy();
+ const abc='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+ keys.forEach(k=>{if(!k.value)k.value='L'+Array.from(crypto.getRandomValues(new Uint8Array(11)),x=>abc[x%abc.length]).join('')+'7'});
+ $('pwmsg').textContent='已填好欄位。請依序複製並貼到 Packet Tracer，原有設定尚未變動。';
+};
+$('see').onclick=()=>{
+ const show=keys[0].type==='password';
+ keys.forEach(k=>k.type=show?'text':'password');$('see').textContent=show?'隱藏密碼':'顯示密碼'
+};
+$('wipe').onclick=()=>{hideCopy();keys.forEach(k=>{k.value='';k.type='password'});$('see').textContent='顯示密碼'};
+function secretCopy(button,i,fn,what){
+ const v=keys[i].value;
+ if(!v.trim()||(i===0&&!/^[a-zA-Z0-9_@.+!-]+$/.test(v))){
+ keys[i].focus();$('pwmsg').textContent=!v.trim()?'先填此欄或按「產生練習密碼」。':'SSH 請用英數字或 _ @ . + ! -，不含空格。';return}
+ hideCopy();copy(button,{value:fn(v),what})
+}
+$('resetssh').onclick=e=>secretCopy(e.currentTarget,0,reset,'SSH 改密碼指令');
+$('initssh').onclick=e=>secretCopy(e.currentTarget,0,v=>first+v+rsa,'SSH 第一段');
+$('finishssh').onclick=e=>copy(e.currentTarget,{value:last,what:'SSH 第二段'});
+function mailPanel(mail,r){
+ $('sshtests').innerHTML=r.map((a,i)=>copyButton('R'+i+' · ssh -l labadmin '+a[0].addr,'ssh -l labadmin '+a[0].addr,'SSH 測試')).join('');
+ $('mailaddr').innerHTML=val(mail);$('mailping').innerHTML=val('ping '+mail);$('mailto1').innerHTML=val('pc1@lab12.com');
+ $('mailrows').innerHTML=[0,1].map(i=>'<div><b>Your Name　PC'+i+'</b><p>Email Address　'+val('pc'+i+'@lab12.com')+'</p><p>User Name　'+val('pc'+i)+'</p><button class="hideprint pact" id="mailpw'+i+'">複製 pc'+i+' 密碼</button></div>').join('');
+ for(let i=0;i<2;i++)$('mailpw'+i).onclick=e=>secretCopy(e.currentTarget,i+1,v=>v,'pc'+i+' 信箱密碼');
+}
 function fill(p,base,pid){
  const fromNew=!base;
  const h=p.hosts,b=base?base.hosts:[],r=p.routers;
  const dns=h[4].addr,www=h[2].addr,mail=h[3].addr;
+ mailPanel(mail,r);
  const cmds=r.map((a,i)=>plan(p,base,i,pid));
  const active=cmds.filter(Boolean).length;
  const same=active===0;
  $('net').textContent=p.prefix+'0/24';
  $('brief').textContent='左 /'+p.sub.L.bits+'　右 /'+p.sub.R.bits+(p.includesGW?'　已含閘道':'　各加 1 個閘道');
  $('rtitle').textContent=same?'路由器不用重設':'路由器指令 · '+active+' 台要貼';
- $('rintro').innerHTML=same?'依所選範本，網路位址和遮罩都相同。核對下表後直接做第 03 步。':'點一台複製 → 開對應 Router → <b>CLI</b> → 按 <b>Paste</b>。最後一行若未執行，按 Enter。回到 <code>#</code> 再換下一台。';
+ $('rintro').innerHTML=same?'依所選範本，網路位址和遮罩都相同。仍可在 01b 設定密碼、02b 測試互寄。':'點一台複製 → 開對應 Router → <b>CLI</b> → 按 <b>Paste</b>。最後一行若未執行，按 Enter。回到 <code>#</code> 再換下一台。';
  $('copygrid').innerHTML=cmds.map((s,i)=>'<div class="router '+(s?'':'unchanged')+'"><div class="cfghead"><b>R'+i+' · '+routerNames[i]+'</b><small>'+r[i][0].addr+'</small></div>'+(s?copyButton('複製 R'+i,s,'R'+i+' 指令','primary','data-router="'+i+'"'):'<span class="same">設定相同</span>')+'</div>').join('');
  $('copygrid').hidden=same;
  $('rrnote').hidden=!same;
@@ -298,7 +369,7 @@ function fill(p,base,pid){
    extra+='<hr><h3>服務也要跟著改</h3>';
    if(changeWeb)extra+=tag('<b>DNS Server</b> → Services → DNS → '+(fromNew?'選 On，新增':'選原本的')+' <code>www.lab12.example</code>，A 記錄改指向 '+val(www)+'，按 '+(fromNew?'Add。WWW Server → Services → HTTP 選 On。':'Save。'));
    if(changeMail)extra+=tag('<b>PC0 和 PC1</b> → Desktop → Email → Configure Mail，Incoming、Outgoing 都填 '+val(mail)+'，按 Save。');
-   if(!fromNew)extra+=tag('若伺服器本身的 DNS 欄原本填舊 DNS 位址，也改成 '+val(dns)+'。保留原本的信箱、帳密與 IPv6。','hint');
+   if(!fromNew)extra+=tag('若伺服器本身的 DNS 欄原本填舊 DNS 位址，也改成 '+val(dns)+'。已能互寄可沿用原帳密。','hint');
  }else extra+=tag('網站 A 記錄、兩台 PC 的 DNS 和郵件伺服器位址都沒變。','hint');
  if(fromNew){
   extra+=tag('MAIL Server → Services → EMAIL → SMTP、POP3 都選 On。Domain Name 填 lab12.com 後按 Set。新增 pc0 和 pc1。兩台 PC 的完整信箱分別填 pc0@lab12.com、pc1@lab12.com，帳密與伺服器一致。','inf');
@@ -318,7 +389,7 @@ function fill(p,base,pid){
  $('explain').textContent='使用 '+p.used+' / 256 個位址，依區塊由大至小分配。相同大小依左側、右側、伺服器、A、B、C 線排序。';
  $('fresh').innerHTML=tag('新建用 3 台 1941，各先關機、裝 HWIC-2T 到 0 號槽、開機。PC0 經 Switch0 到 R0，PC1 經 Switch1 到 R2，三台伺服器經 Switch2 到 R1。路由器 LAN 都用 G0/0，黑色直通線。')+
  tag('選 Serial DCE，先點每條線左端。A 線 R0 S0/0/0 → R1 S0/0/0。B 線 R1 S0/0/1 → R2 S0/0/0。C 線 R2 S0/0/1 → R0 S0/0/1。若與本題接法不同，先調整指令的孔位與 clock rate。')+
- tag('SSH 需要時，每台路由器在 # 下依序輸入。請把最後一行的密碼欄連同尖括號換成自訂或指定密碼。')+
+ tag('SSH 需要時，每台路由器在 # 下依序輸入。可直接用 01b 的複製按鈕。若照範本手打，請將整個密碼欄含尖括號替換。')+
  '<pre>configure terminal\nip domain-name lab12.example\nusername labadmin secret &lt;SSH_PASSWORD&gt;</pre>'+
  tag('接著輸入 <code>crypto key generate rsa</code>，看到金鑰長度問題才輸入 <code>2048</code>。回到 (config)# 再貼下一段。')+
  '<pre>ip ssh version 2\nline vty 0 15\nlogin local\ntransport input ssh\nend\nwrite memory\nshow ip ssh</pre>';
@@ -330,7 +401,7 @@ function fill(p,base,pid){
  $('other').querySelector('summary').textContent=fromNew?'先看接線順序，完成後依題目補 SSH':'接線順序與 SSH 指令（選用）';
 }
 function update(){
- data=null;actions=[];$('fallback').hidden=true;$('flash').hidden=true;
+ data=null;actions=[];hideCopy();$('flash').hidden=true;
  for(let id of ['old','ready','new']) $(id).setAttribute('aria-pressed',String(mode===id));
  $('path').innerHTML={old:'若沿用自己的 <b>200.200.15.0/24</b> 練習檔，先用 File → Save As 另存副本。若是全新拓樸，請選「從空白做」。',ready:'只適用於你已經做好的 <b>XX = 41、左 100、右 15</b> 基準檔。先另存副本，每次都從同一份基準檔開始。',new:'適用於空白設定的 1941。先照下方接線表接好，CLI 若問 initial configuration dialog 就答 no，再按 Enter。'}[mode];
  try{
@@ -353,14 +424,15 @@ function confirmCopy(b,a){
  else{b.classList.add('mark');setTimeout(()=>b.classList.remove('mark'),1100);}
  flash('已複製 '+a.what);
 }
-async function copy(b){
- const a=actions[+b.dataset.ref];if(!a||!data)return;
+async function copy(b,custom){
+ const a=custom||actions[+b.dataset.ref];if(!a||!data)return;
  try{await navigator.clipboard.writeText(a.value);confirmCopy(b,a);return;}catch(ignore){}
  let t=$('text');$('fallback').hidden=false;t.value=a.value;t.focus();t.select();
  try{if(document.execCommand('copy')){$('fallback').hidden=true;confirmCopy(b,a);}}catch(ignore){}
 }
 $('results').addEventListener('click',e=>{let b=e.target.closest('button[data-ref]');if(b)copy(b)});
-$('close').onclick=()=>$('fallback').hidden=true;
+$('close').onclick=hideCopy;
+window.addEventListener('pagehide',()=>$('wipe').click());
 for(let id of ['old','ready','new']) $(id).onclick=()=>{mode=id;update()};
 for(let id of ['left','right','xx','pid','inc']){
  $(id).oninput=update;
