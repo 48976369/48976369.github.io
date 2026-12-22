@@ -1,0 +1,72 @@
+﻿LAB 12 | XX 預設為 41 | 先讀我
+===========================================================
+請先將 ZIP 全部解壓縮到自己的可寫入資料夾。不要在壓縮檔裡直接開。
+本資料夾沒有附 .pkt。請自備符合下方 14 個位址的練習檔，另存副本為 Lab12-base.pkt。
+原有帳號及資料都會保留，請自己保管。範本不是換好網段的輸出檔。
+程式不需要連網。Packet Tracer 本身須已能在你的電腦上開啟及使用。
+若考試只允許紙本筆記，請先列印 Lab12-Guide.pdf。腳本與範本供考前練習。
+
+最短操作（不必裝 Python）
+-----------------------------------------------------------
+1. 用 Chrome 或 Edge 開 Lab12.html。輸入兩個主機數，XX 已填 41。
+   預設加一個閘道。若題目人數已含閘道，勾選該欄。
+   按「複製填好本題的啟動程式」。
+2. 用 Packet Tracer 開 Lab12-base.pkt，等路由器開機、連線轉綠。
+   選 Extensions > Scripting > New PT Script Module。用空白模組。
+   General 的 Name 填 Lab12，ID 填 local.lab12.generator，採 On Demand。
+   允許本機讀寫網路與設定、CLI、視窗和另存檔案所需的權限。
+   不需要存取外部網站。不要使用 Edit File Script Module。
+3. 在 Script Engine 的空白腳本頁貼入整份程式，取代範例內容。
+   如果沒有空白頁，先按 Add 建立 .js 腳本。只留一個 main()。
+   按 Start。出現 PKT saved 才表示收到成功回報。按 Stop 結束。
+   目標檔名如 Lab12_41_L100_R15_時間戳記.pkt。優先存放在副本旁，
+   如果 Packet Tracer 只提供檔名，會用預設儲存資料夾。實際位置見提示。
+   重新打開新檔，等 OSPF 鄰居建立，再依網頁下方的指令測試。
+
+多次換題的做法（只匯入一次）
+-----------------------------------------------------------
+不要把上面的啟動程式與這個版本一起放進模組。選其中一種就好。
+在空白 Script Engine 匯入 Lab12.js（若不能匯入就用記事本開啟，複製全文）。
+不要直接在 Windows 雙擊 .js。這支程式只在 Packet Tracer 的腳本環境執行。
+按 Start，再按 Debug。每次都要先在 PT 重新開啟 Lab12-base.pkt。
+在 Debug 的輸入框輸入一行後按 Enter。這不是 PC 命令列，也不是 Router CLI。
+
+lab(100,15)           左 100、右 15，XX 用 41，每側另加一個閘道
+lab(15,100)           左 15、右 100，較大的右側優先切割
+lab(50,15,27)         左 50、右 15，XX 用 27
+lab(14,30,41,true)    左 14、右 30，兩邊數量已包含閘道
+
+想直接用視窗輸入時，可在 Custom Interface 匯入 Lab12.html，檔名保持一致。
+啟動通用 Lab12.js，在 Debug 執行 panel()，於面板按「在 Packet Tracer 另存 .pkt」。
+若面板不支援，直接在 Debug 使用 lab(左邊數量,右邊數量) 即可。
+
+驗收與限制
+-----------------------------------------------------------
+練習版只計算兩個區網的容量，各用一台 PC 當代表，保留三台伺服器與三條 Serial。
+預期原 IP 尾數為 PC0 .2、PC1 .130、WWW .162、MAIL .163、DNS .164。
+三台路由器的區網埠是 .1、.161、.129。Serial 是 .169/.170、.173/.174、.177/.178。
+腳本先依這 14 個位址核對原拓樸，僅操作指定檔名的副本，請不要將其他檔案改成此名。
+IPv4 路由假設為單一 OSPF 程序、Area 0。程式嘗試從 running-config 找出程序，
+讀不到時預設程序 1。保留 IPv6、時脈、帳密、SSH 和原來的郵件網域。
+若另有 ACL、NAT、DHCP、靜態路由、題目指定不同服務名稱、文字標籤，請另外處理。
+每個題目都要在新檔確認。路由器輸入 show ip ospf neighbor 應各有兩個 FULL。
+用 PC0 測 ping 和 tracert 到 PC1、網址、收發信及 SSH。見 Lab12.html 自動產生的測試表。
+預設 100 與 15 時，PC1 是 200.200.41.130，WWW、MAIL、DNS 是 .162、.163、.164。
+上層資料夾的 Lab12-Guide.pdf 與 Lab12-CLI.txt 用 100、15 及 XX=41 從零建置，密碼欄由你自行填寫。
+若在舊檔練習，登入請用你原本的密碼。
+
+Lab 12 stopped / Permission denied / 找不到裝置 / 存檔沒有成功回報
+-----------------------------------------------------------
+不要用 Ctrl+S 把未完成的變更存回副本。先查輸出位置與 Debug 訊息。
+若中斷，關閉工作副本、不儲存，再將你的原始練習檔另存一份 Lab12-base.pkt。
+檢查設備已完成開機、模板名稱、IP 以及對應腳本權限。版本不同時，API 可能有差異。
+若校方停用腳本功能，不需更動限制。改用 Lab12.html 匯出本題 TXT 和表格，照表手動做。
+本工具已用模擬 API 和位址測試驗證，尚未在 Cisco Packet Tracer 實機確認另存及重開。
+第一次請用 100、15 試做，確認結果再計時練習。
+
+Cisco 公開 API 參考（連結僅供查閱，程式不會連線）
+https://tutorials.ptnetacad.net/help/default/scriptModules_scriptingInterface.htm
+https://tutorials.ptnetacad.net/help/default/scriptModules_scriptEngine.htm
+https://tutorials.ptnetacad.net/help/default/scriptModules_webViews.htm
+https://tutorials.ptnetacad.net/help/default/IpcAPI/class_app_window.html
+https://tutorials.ptnetacad.net/help/default/IpcAPI/class_cisco_device.html

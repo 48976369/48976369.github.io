@@ -1,0 +1,384 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 12 ｜主機數與 Packet Tracer 產生器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f3;color:#163248;font:15px/1.6 "Segoe UI","Microsoft JhengHei",sans-serif}main{max-width:1060px;margin:auto;padding:24px}header,section,details{border:1px solid #cbd8df;border-radius:14px;background:#fff;margin-bottom:16px;padding:20px 24px}header{background:#133249;color:#fff;padding:21px 25px}h1,h2,p{margin:0 0 9px}h1{font-size:26px}h2,summary{font-weight:700;font-size:18px}header p{color:#d6eaf1;margin:0}small,.help{font-size:14px;color:#496374}.brand{font:bold 12px monospace;letter-spacing:1.5px;color:#98e5d1;margin-bottom:6px}form,.row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}form>label{flex:1;min-width:120px;font-weight:bold}input[type=number]{display:block;width:100%;padding:9px;border:1px solid #93a9b5;font:600 18px monospace;border-radius:7px;color:#11334a;margin-top:5px}button{background:#006b63;color:white;cursor:pointer;border:0;border-radius:7px;font:600 15px "Segoe UI","Microsoft JhengHei",sans-serif;padding:12px 16px}button:hover{background:#00544e}.alt{background:#e6f3f2;color:#065953}.alt:hover{background:#d6ebe8}input[type=checkbox]{accent-color:#006b63}#switch{display:block;margin:12px 0 3px}#error,.warn{color:#8f4012;background:#fff2e6;padding:10px;border-left:4px solid #b3531f;margin:10px 0 0}#command{font:bold 21px Consolas,monospace;color:#006b63;background:#e9f6f4;border-radius:8px;padding:10px 16px;display:inline-block}.row{align-items:center;margin:12px 0}#help{margin:0}a{color:#006b63}pre,code,td{font:14px/1.55 Consolas,"Microsoft JhengHei",monospace}code{color:#124d70;background:#f0f5f9;padding:2px 4px}pre{padding:14px 15px;background:#112c41;color:#edf8fb;border-radius:8px;overflow:auto;margin:8px 0 15px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:8px;border-bottom:1px solid #d7e3e9}th{font-size:14px;background:#e8eff3}td:first-child{color:#006b63;font-weight:700}tr:nth-child(even){background:#f5f8f9}.scroll{overflow:auto}summary{cursor:pointer}li{margin:7px 0}ol{padding-left:23px;margin-bottom:0}#live{font-weight:bold;color:#026750}#manual{display:block;width:100%;height:125px}#manual[hidden],[hidden]{display:none!important}details[open]>summary{margin-bottom:10px}#steps{position:relative}#usage{float:right;color:#b7f1da;font-weight:600;font-size:14px}footer{font-size:13px;color:#516675;padding:0 3px 18px}.route{font-family:Consolas,"Microsoft JhengHei",monospace;font-size:14px}h3{font-size:16px;margin:10px 0 5px}
+@media(max-width:640px){main{padding:10px}section,details,header{padding:15px}h1{font-size:21px}#usage{float:none}form>label{min-width:85px}button{padding:12px}td{font-size:13px}}
+@media print{body,main,section,details,header,pre,header p{background:white;color:#13252e;padding:0}button,#usage,.brand,#setup,#switch,footer,#steps,.noprint{display:none!important}header,section,details{border:0}tr,pre{break-inside:avoid}td,th,pre{padding:4px;font-size:10pt}h1{font-size:16pt}.scroll,pre{overflow:visible}form>label{display:inline-block;flex:none}input[type=number]{border:0;display:inline-block;width:4em;font-size:12pt}#config{break-before:page}details{break-inside:auto}}
+</style></head><body><main>
+<header><span id="usage"></span><div class="brand">LAB 12 &nbsp; / &nbsp; PACKET TRACER</div><h1>輸入兩側主機數，產生練習網路</h1><p>左側 PC0 接 R0，右側 PC1 接 R2。沿用原有三台伺服器、IPv6、帳號和接線。</p></header>
+<section>
+<form id="fields" novalidate>
+<label>PC0 左側<input id="left" type="number" min="1" max="254" value="100" required></label>
+<label>PC1 右側<input id="right" type="number" min="1" max="254" value="15" required></label>
+<label>第三段 XX<input id="xx" type="number" min="0" max="255" value="41" required></label>
+<button type="button" class="alt" id="swap">左右互換</button></form>
+<label id="switch"><input type="checkbox" id="inc"> 題目的主機數已包含閘道（預設另加 1 個 IP 給路由器）</label>
+<div id="error" role="alert" hidden></div>
+<div id="how"><div class="row"><span id="command"></span><button type="button" id="go">複製 Debug 指令</button><button type="button" class="alt" id="get">下載本題指令 TXT</button><button type="button" class="alt" id="print">列印位址表</button></div>
+<p id="help" class="help">瀏覽器可離線算表及產生指令。輸出真正的 .pkt 需在 Packet Tracer 裡執行下方步驟。</p></div>
+<div id="live" role="status"></div><textarea id="manual" readonly hidden aria-label="手動複製"></textarea></section>
+<details id="setup" open><summary>第一次使用 ｜ 約 3 步設定 Packet Tracer</summary>
+<ol>
+<li>請自備符合 START.txt 位址表的練習檔，先另存成 <b>Lab12-base.pkt</b>，等介面轉綠。每次產生新題目，都先開啟這份副本。</li>
+<li>進入 <b>Extensions → Scripting → New PT Script Module</b>，使用空白模組。General 取名 Lab12，ID 填 <code>local.lab12.generator</code>，選 On Demand。Security Privileges 只選讀取及修改網路、裝置設定、CLI、應用程式視窗與檔案另存所需權限。實際名稱依版本而異。不要選 Edit File Script Module。</li>
+<li><b>Script Engine</b> 匯入 Lab12.js，或點下面的「複製模組程式」後取代空白範本的程式。只保留一份程式。按 <b>Start → Debug</b>，在下方輸入框貼上方的 <code id="example">lab(100,15)</code> 並按 Enter。看到 <b>PKT saved</b> 再確認顯示的實際位置。每次重跑先重新開啟 Lab12-base.pkt。</li></ol>
+<div class="row"><button id="module" class="alt">複製模組程式</button><button id="one">複製填好本題的啟動程式</button></div>
+<p class="help">不想打 Debug 指令時，改用「填好本題的啟動程式」取代 Script Engine 內容，按 Start 就會套用目前數字。只在本次練習手動啟動，執行後按 Stop。不要設定開機自動啟動。</p>
+<p class="help"><b>想在 Packet Tracer 內直接填數字？</b> 匯入通用 Lab12.js 後，再到 Custom Interface 匯入 Lab12.html，檔名保持一致。Start 後在 Debug 輸入 <code>panel()</code>。若該版本不支援面板，仍可輸入 <code>lab(100,15)</code>。</p>
+<div class="warn">若卡在權限或出現 Lab 12 stopped，關閉副本且不要儲存，重新開啟範本。沒看到成功訊息就先確認新檔是否存在。若學校限制腳本，請改用下方手動表格。這裡的「下載 TXT」只會輸出文字。</div></details>
+<div id="result">
+<section><h2 id="top"></h2><div id="subnets" class="scroll"></div><p class="help" id="note"></p></section>
+<section><h2>終端設定 ｜ Desktop → IP Configuration</h2><div id="hosts" class="scroll"></div><p id="services"></p></section>
+<section><h2>三台路由器 ｜ IPv4</h2><div id="routers" class="scroll"></div><p class="help">介面依原本的插槽 0 列出。若線路位置不同，請對照講義第 2 頁。腳本依範本原 IP 找埠。</p></section>
+<section><h2>檔案產生後，在 PC0 驗收</h2><pre id="tests"></pre><div id="trace" class="route"></div><p id="site"></p></section>
+<details id="config"><summary>手動備案 ｜ 在原範本副本上逐台更新 IPv4</summary>
+<p>如未能使用腳本，先 File → Save As 另存。依上表改五台終端、PC 的 DNS 與 Email、DNS 的 A 記錄，再依下方 CLI 更新路由器。範例假定 IPv4 OSPF 程序為 1、Area 0。若不同，先查 show running-config 修改程序編號。舊第三段不同時，未匹配的舊 network 不會啟用介面。</p>
+<p>從 Router&gt; 開始，若已是 # 則跳過 enable。執行後檢查各台 show ip ospf neighbor 和 show ip route。原 IPv6 不需重配。</p><div id="cli"></div></details></div>
+<footer>離線練習版 · 位址規劃及模擬介面已測，Packet Tracer 實機相容性待確認。請依考場規定使用，若只允許紙本，可列印 PDF 與位址表。</footer></main>
+<script id="engine" type="text/plain">// Lab 12 | Cisco Packet Tracer > New PT Script Module > Script Engine
+// On Demand. Start, then Debug: lab(100,15) or lab(100,15,41,true)
+// Third argument is XX. Fourth is true if each count already includes its LAN gateway.
+// Open your own Lab12-base.pkt before each run. No browser API or Internet used.
+function design(left,right,xx,includesGW){
+    if(typeof xx==="undefined") xx=41;
+    function check(v,min,max,label){
+        if(typeof v!=="number" || !(v>=min && v<=max) || Math.floor(v)!==v)
+            throw Error(label+" must be an integer from "+min+" to "+max);
+    }
+    check(left,includesGW?2:1,254,"PC0"); check(right,includesGW?2:1,254,"PC1");
+    check(xx,0,255,"XX");
+    var prefix="200.200."+xx+".", sub={}, order=[], next=0;
+    function item(key,need,priority){
+        var size=4,bits=30;
+        while(size-2<need){size*=2;bits--;}
+        var segment={key:key,need:need,priority:priority,size:size,bits:bits,mask:"255.255.255."+(256-size)};
+        sub[key]=segment;order.push(segment);
+    }
+    item("L",left+(includesGW?0:1),0);
+    item("R",right+(includesGW?0:1),1);
+    item("S",4,2); item("A",2,3); item("B",2,4); item("C",2,5);
+    order.sort(function(a,b){return b.size-a.size || a.priority-b.priority;});
+    for(var i=0;i<order.length;i++){
+        var s=order[i]; s.start=next;s.last=next+s.size-1;
+        s.net=prefix+next;s.first=prefix+(next+1);s.broadcast=prefix+s.last;
+        next+=s.size;
+    }
+    if(next>256) throw Error("OVERFLOW "+next+" / 256");
+    function at(key,n){return prefix+(sub[key].start+n);}
+    var terminals=[],routers=[[],[],[]];
+    function device(name,old,key,n){
+        terminals.push({name:name,old:"200.200.15."+old,addr:at(key,n),mask:sub[key].mask,gw:at(key,1)});
+    }
+    device("PC0",2,"L",2);device("PC1",130,"R",2);
+    device("WWW",162,"S",2);device("MAIL",163,"S",3);device("DNS",164,"S",4);
+    function port(id,which,old,key,n,dce){
+        routers[id].push({port:["GigabitEthernet0/0","Serial0/0/0","Serial0/0/1"][which],
+          old:"200.200.15."+old,addr:at(key,n),mask:sub[key].mask,dce:!!dce,key:key});
+    }
+    port(0,0,1,"L",1);port(0,1,169,"A",1,true);port(0,2,178,"C",2);
+    port(1,0,161,"S",1);port(1,1,170,"A",2);port(1,2,173,"B",1,true);
+    port(2,0,129,"R",1);port(2,1,174,"B",2);port(2,2,177,"C",1,true);
+    return {xx:xx,left:left,right:right,includesGW:!!includesGW,sub:sub,order:order,prefix:prefix,
+        routers:routers,hosts:terminals,used:next,network:"network "+prefix+"0 0.0.0.255 area 0",
+        out:"Lab12_"+xx+"_L"+left+"_R"+right+(includesGW?"_inclGW":"")};
+}
+function logLab(s){if(typeof dprint!=="undefined")dprint(String(s));}
+function noticeLab(app,msg,detail,icon){
+    logLab(msg+" "+detail);
+    try{app.showMessageBox("Lab 12",msg,detail,icon,1024,1024,1024);}catch(e){}
+}
+function requireLab(test,what){if(!test)throw Error(what);}
+function ipv4Lab(v){
+    var t=String(v);
+    if(/^-?\d+$/.test(t)){
+        var n=Number(t)>>>0;
+        return [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join(".");
+    }
+    return t;
+}
+function iosLab(d,cmd,mode){
+    var reply=d.enterCommand(cmd,mode), status="",answer="";
+    if(reply!==undefined && reply!==null){
+        status=(reply.first!==undefined?reply.first:reply[0]);
+        answer=String(reply.second!==undefined?reply.second:(typeof reply==="string"?reply:reply[1]));
+        if((Number(status)>0 && Number(status)<=4) || /eError|% *(Invalid input|Incomplete command|Ambiguous command|Error|.*overlaps)/i.test(String(status)+" "+answer))
+            throw Error(d.getName()+" CLI: "+cmd);
+    }
+    return answer;
+}
+// Identify exactly the original five hosts and three routers by their addresses.
+// Display names may be localized. No passwords, keys or mail contents are read.
+function locateLab(net,p){
+    var ports={},routers=[],hosts=[],i,j,d,port,addr;
+    requireLab(net.getDeviceCount()===11,"Expected 11 devices. Open Lab12-base.pkt");
+    for(i=0;i<net.getDeviceCount();i++){
+        d=net.getDeviceAt(i);
+        for(j=0;j<d.getPortCount();j++){
+            try{
+                port=d.getPortAt(j); addr=ipv4Lab(port.getIpAddress());
+            }catch(ignore){continue;}
+            if(addr.indexOf("200.200.15.")===0){
+                requireLab(!ports[addr],"Duplicate IP "+addr);
+                ports[addr]={dev:d,port:port};
+            }
+        }
+    }
+    function entry(ip){requireLab(ports[ip],"Base address not found: "+ip+" (wait for boot or check Get Network)");return ports[ip];}
+    for(i=0;i<3;i++){
+        var r=p.routers[i], box=entry(r[0].old).dev, faces=[];
+        requireLab(!box.isBooting(),"R"+i+" still booting");
+        for(j=0;j<3;j++){
+            var b=entry(r[j].old);
+            requireLab(box.getName()===b.dev.getName(),"R"+i+" cabling differs");
+            faces.push(b.port);
+        }
+        // Discover the actual OSPF process. Fall back to this lab's process 1.
+        var cfg=iosLab(box,"show running-config","enable");
+        var match=/(?:^|[\r\n])\s*router ospf (\d+)\s*(?:[\r\n]|$)/i.exec(cfg);
+        var pid=match?match[1]:"1", old=[],m;
+        var re=/network +200\.200\.15\.\d+ +[0-9.]+ +area +(?:0\.0\.0\.0|0)\b/ig;
+        while((m=re.exec(cfg))!==null)old.push(m[0]);
+        routers.push({dev:box,ports:faces,pid:pid,old:old});
+    }
+    for(i=0;i<5;i++){
+        var rec=entry(p.hosts[i].old);
+        var h={dev:rec.dev,port:rec.port,ip:rec.dev.getProcess("HostIp")};
+        h.ip.getDefaultGateway();
+        if(i<2){
+            h.dns=rec.dev.getProcess("DnsClient");h.dns.getServerIp();
+            h.mail=rec.dev.getProcess("EmailClient").getEmailUser();
+            h.mail.getSmtpServer();h.mail.getPop3Server();
+        }
+        hosts.push(h);
+    }
+    var dns=hosts[4].dev.getProcess("DnsServer");
+    dns.getSizeOfNameServerDb();
+    return {routers:routers,hosts:hosts,dns:dns};
+}
+function updateLab(model,p){
+    var i,j,h,t,r,a,mail=p.hosts[3].addr,ns=p.hosts[4].addr,web=p.hosts[2].addr;
+    function verify(port,want){
+        requireLab(ipv4Lab(port.getIpAddress())===want.addr && ipv4Lab(port.getSubnetMask())===want.mask,"IP/mask check: "+want.addr);
+    }
+    for(i=0;i<3;i++){
+        r=model.routers[i];
+        logLab("R"+i+" | OSPF "+r.pid);
+        // When reusing XX=15 a new subnet may overlap another old interface.
+        if(p.xx===15){
+            for(j=0;j<3;j++){
+                iosLab(r.dev,"interface "+r.ports[j].getName(),"global");
+                iosLab(r.dev,"no ip address","");iosLab(r.dev,"exit","");
+            }
+        }
+        for(j=0;j<3;j++){
+            a=p.routers[i][j];
+            r.ports[j].setIpSubnetMask(a.addr,a.mask);
+            verify(r.ports[j],a);
+        }
+        iosLab(r.dev,"router ospf "+r.pid,"global");
+        for(j=0;j<r.old.length;j++){
+            if(r.old[j]!==p.network)iosLab(r.dev,"no "+r.old[j],"");
+        }
+        iosLab(r.dev,p.network,"");
+        iosLab(r.dev,"end","");
+        var check=iosLab(r.dev,"show running-config","enable");
+        if(/router ospf \d+/i.test(check))requireLab(check.indexOf(p.network)>=0,"Check OSPF network on R"+i);
+        iosLab(r.dev,"write memory","enable");
+    }
+    for(i=0;i<5;i++){
+        t=p.hosts[i];h=model.hosts[i];
+        h.port.setIpSubnetMask(t.addr,t.mask);h.ip.setDefaultGateway(t.gw);
+        verify(h.port,t);
+        requireLab(ipv4Lab(h.ip.getDefaultGateway())===t.gw,t.name+" gateway");
+        if(i<2){
+            h.dns.setServerIp(ns);
+            h.mail.setSmtpServer(mail);h.mail.setPop3Server(mail);
+            requireLab(ipv4Lab(h.dns.getServerIp())===ns,t.name+" DNS");
+            requireLab(String(h.mail.getSmtpServer())===mail && String(h.mail.getPop3Server())===mail,t.name+" mail");
+        }else{
+            var client=h.dev.getProcess("DnsClient");
+            if(client && ipv4Lab(client.getServerIp())===p.hosts[4].old)client.setServerIp(ns);
+        }
+    }
+    var domain="www.lab12.example",dns=model.dns,oldWeb=p.hosts[2].old;
+    if(web!==oldWeb){
+        var removed=dns.removeARecordFromNameServerDb(domain,oldWeb);
+        var added=dns.addARecordToNameServerDb(domain,web);
+        requireLab(added || ipv4Lab(dns.getIpAddOfDomain(domain))===web,"DNS A record failed");
+        if(!removed)logLab("Please check the old DNS A record in Services > DNS");
+    }
+}
+var pendingLab=null;
+function savedLab(src,args){
+    var job=pendingLab;
+    if(!job)return;
+    pendingLab=null;
+    try{job.app.unregisterEvent("fileSaveDone",null,savedLab);}catch(ignored){}
+    var ok=args && (args.success===true||args.success===1);
+    noticeLab(job.app,ok?"PKT saved. Test from PC0.":"Check File > Save As and verify the new file.",
+        job.path+"\nPC0: ping "+job.target+"\nPC0: tracert "+job.target,ok?1:2);
+}
+function lab(left,right,xx,includesGW){
+    var app=null,touched=false;
+    try{
+        var p=design(left,right,xx,includesGW);
+        app=ipc.appWindow();
+        requireLab(!pendingLab,"Save already in progress");
+        var path=String(app.getActiveFile().getSavedFilename()).replace(/\\/g,"/");
+        requireLab(/(^|\/)Lab12-base\.pkt$/i.test(path),"Open your own Lab12-base.pkt first");
+        var folder=path.substring(0,path.lastIndexOf("/")+1);
+        if(!folder){
+            folder=String(app.getDefaultFileSaveLocation()).replace(/\\/g,"/").replace(/\/+$/,"");
+            requireLab(folder && folder!=="undefined","Save the base in a writable folder first");folder+="/";
+        }
+        var out=folder+p.out+"_"+new Date().getTime()+".pkt";
+        var model=locateLab(ipc.network(),p);
+        logLab("Checked template. Target: "+out);
+        touched=true;updateLab(model,p);
+        pendingLab={app:app,path:out,target:p.hosts[1].addr};
+        app.registerEvent("fileSaveDone",null,savedLab);
+        app.fileSaveAsAsync(out);
+        return "Save requested: "+out;
+    }catch(e){
+        if(touched)pendingLab=null;
+        var info=touched?"Do not save the base. Close without saving and reopen Lab12-base.pkt.":"No changes. Check input, template, boot and module permissions.";
+        noticeLab(app,"Lab 12 stopped: "+String(e),info,2);
+        return String(e);
+    }
+}
+function main(){logLab("Open Lab12-base.pkt. Debug > lab(100,15)");}
+function cleanUp(){
+    if(pendingLab){try{pendingLab.app.unregisterEvent("fileSaveDone",null,savedLab);}catch(e){}}
+    pendingLab=null;
+}
+// Optional. Import Lab12.html as a Custom Interface to use the button inside PT.
+var labWindow=null;
+function panel(){
+    if(!labWindow)labWindow=webViewManager.createWebView("Lab 12","this-sm:Lab12.html",960,730);
+    labWindow.show();
+}
+</script>
+<script>
+// Lab 12 | Cisco Packet Tracer > New PT Script Module > Script Engine
+// On Demand. Start, then Debug: lab(100,15) or lab(100,15,41,true)
+// Third argument is XX. Fourth is true if each count already includes its LAN gateway.
+// Open your own Lab12-base.pkt before each run. No browser API or Internet used.
+function design(left,right,xx,includesGW){
+    if(typeof xx==="undefined") xx=41;
+    function check(v,min,max,label){
+        if(typeof v!=="number" || !(v>=min && v<=max) || Math.floor(v)!==v)
+            throw Error(label+" must be an integer from "+min+" to "+max);
+    }
+    check(left,includesGW?2:1,254,"PC0"); check(right,includesGW?2:1,254,"PC1");
+    check(xx,0,255,"XX");
+    var prefix="200.200."+xx+".", sub={}, order=[], next=0;
+    function item(key,need,priority){
+        var size=4,bits=30;
+        while(size-2<need){size*=2;bits--;}
+        var segment={key:key,need:need,priority:priority,size:size,bits:bits,mask:"255.255.255."+(256-size)};
+        sub[key]=segment;order.push(segment);
+    }
+    item("L",left+(includesGW?0:1),0);
+    item("R",right+(includesGW?0:1),1);
+    item("S",4,2); item("A",2,3); item("B",2,4); item("C",2,5);
+    order.sort(function(a,b){return b.size-a.size || a.priority-b.priority;});
+    for(var i=0;i<order.length;i++){
+        var s=order[i]; s.start=next;s.last=next+s.size-1;
+        s.net=prefix+next;s.first=prefix+(next+1);s.broadcast=prefix+s.last;
+        next+=s.size;
+    }
+    if(next>256) throw Error("OVERFLOW "+next+" / 256");
+    function at(key,n){return prefix+(sub[key].start+n);}
+    var terminals=[],routers=[[],[],[]];
+    function device(name,old,key,n){
+        terminals.push({name:name,old:"200.200.15."+old,addr:at(key,n),mask:sub[key].mask,gw:at(key,1)});
+    }
+    device("PC0",2,"L",2);device("PC1",130,"R",2);
+    device("WWW",162,"S",2);device("MAIL",163,"S",3);device("DNS",164,"S",4);
+    function port(id,which,old,key,n,dce){
+        routers[id].push({port:["GigabitEthernet0/0","Serial0/0/0","Serial0/0/1"][which],
+          old:"200.200.15."+old,addr:at(key,n),mask:sub[key].mask,dce:!!dce,key:key});
+    }
+    port(0,0,1,"L",1);port(0,1,169,"A",1,true);port(0,2,178,"C",2);
+    port(1,0,161,"S",1);port(1,1,170,"A",2);port(1,2,173,"B",1,true);
+    port(2,0,129,"R",1);port(2,1,174,"B",2);port(2,2,177,"C",1,true);
+    return {xx:xx,left:left,right:right,includesGW:!!includesGW,sub:sub,order:order,prefix:prefix,
+        routers:routers,hosts:terminals,used:next,network:"network "+prefix+"0 0.0.0.255 area 0",
+        out:"Lab12_"+xx+"_L"+left+"_R"+right+(includesGW?"_inclGW":"")};
+}
+
+const el=id=>document.getElementById(id);
+const engine=el('engine').textContent;
+let p,cmd,txt;
+const names={L:"PC0 左側",R:"PC1 右側",S:"伺服器",A:"A · R0 → R1",B:"B · R1 → R2",C:"C · R2 → R0"};
+const pt=location.protocol==="this-sm:"||location.protocol==="file-sm:"||typeof window.$se==="function";
+function table(id,head,rows){
+ el(id).innerHTML='<table><thead><tr>'+head.map(a=>'<th>'+a+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(a=>'<td>'+a+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ return [head].concat(rows).map(r=>r.join('\t')).join('\n')+'\n\n';
+}
+function render(){
+ p=null;txt='';el('live').textContent='';el('manual').hidden=true;
+ try{
+ const args=['left','right','xx'].map(k=>el(k).valueAsNumber);
+ let g=el('inc').checked;
+ p=design(args[0],args[1],args[2],g);
+ cmd='lab('+p.left+','+p.right+(g?','+p.xx+',true':p.xx===41?'':','+p.xx)+')';
+ el('command').textContent=el('example').textContent=cmd;
+ el('how').hidden=el('result').hidden=el('error').hidden=false;el('error').hidden=true;
+ el('one').disabled=false;
+ el('top').textContent=p.prefix+'0/24　已分配 '+p.used+' / 256 個位址';
+ txt='LAB 12   |   '+cmd+'   |   '+el('top').textContent+'\n'+(g?'主機數已含閘道':'每側另加一個閘道')+'\n\n';
+ txt+=table('subnets',['區段','網段','遮罩','可用尾數','廣播','需要 / 可用'],p.order.map(s=>[names[s.key],s.net+'/'+s.bits,s.mask,'.'+(s.start+1)+' – .'+(s.last-1),s.broadcast,s.need+' / '+(s.size-2)]));
+ el('note').textContent='由大到小切割，同樣大小時依左、右、伺服器、A、B、C 排序。主機數用來計算容量，拓樸仍各放一台代表 PC。';
+ const h=p.hosts,r=p.routers;
+ txt+=table('hosts',['設備','IPv4','遮罩','閘道'],h.map(x=>[x.name,x.addr,x.mask,x.gw]));
+ el('services').textContent='兩台 PC 的 DNS 都填 '+h[4].addr+'。DNS 主機的 A 記錄 www.lab12.example 指向 '+h[2].addr+'。兩台的收、寄信伺服器都填 '+h[3].addr+'，信箱沿用 pc0@lab12.com 和 pc1@lab12.com。';
+ txt+=el('services').textContent+'\n\n';
+ let rows=[];
+ r.forEach((arr,i)=>arr.forEach(a=>rows.push(['R'+i,a.port,a.addr,a.mask,a.dce?'DCE':a.key.length&&'ABC'.indexOf(a.key)!==-1?'DTE':'LAN'])));
+ txt+=table('routers',['裝置','介面','IPv4','遮罩','角色'],rows);
+ el('tests').textContent=['ping '+h[0].gw,'ping '+h[1].addr,'tracert '+h[1].addr,'ping '+h[2].addr,'ping '+h[3].addr,'ping '+h[4].addr,'nslookup www.lab12.example','ping 2001:db8:cafe:2::2','ssh -l labadmin '+h[0].gw].join('\n');
+ el('trace').textContent='正常　'+[h[0].gw,r[2][2].addr,h[1].addr].join(' → ')+'　｜　底邊斷線　'+[h[0].gw,r[1][1].addr,r[2][1].addr,h[1].addr].join(' → ');
+ el('site').textContent='瀏覽器看 http://www.lab12.example/index.html，再測互寄信與回信。直連恢復後，確認 3 跳再按 Ctrl + S。';
+ txt+='PC0\n'+el('tests').textContent+'\n'+el('trace').textContent+'\n'+el('site').textContent+'\n\n';
+ txt+='手動更新範本用，假設 Area 0，OSPF 程序 1。已在 # 就略過 enable。IPv6 沿用原設定。\n';
+ el('cli').textContent='';
+ r.forEach((arr,i)=>{
+ let lines=['enable','configure terminal'];
+ if(p.xx===15)arr.forEach(a=>lines.push('interface '+a.port,'no ip address','exit'));
+ arr.forEach(a=>lines.push('interface '+a.port,'ip address '+a.addr+' '+a.mask,'no shutdown','exit'));
+ lines.push('router ospf 1',p.network,'end','write memory');
+ const code=lines.join('\n');txt+='\n[R'+i+']\n'+code+'\n';
+ const btn=document.createElement('button');btn.textContent='複製 R'+i+' 指令';btn.onclick=()=>copy(code);
+ const pre=document.createElement('pre');pre.textContent=code;el('cli').append(btn,pre);
+ });
+ }catch(e){
+ p=null;el('command').textContent=el('example').textContent='';el('one').disabled=true;el('error').hidden=false;el('result').hidden=el('how').hidden=true;
+ el('error').textContent=String(e).includes('OVERFLOW')?'放不下。這組需求需要 '+String(e).split('OVERFLOW ')[1].split(' ')[0]+' 個位址，已超過 /24 的 256 個。請核對題目及是否含閘道。':'請輸入整數。左右主機數各為 '+(el('inc').checked?'2':'1')+' 到 254，XX 為 0 到 255。';
+ }
+}
+async function copy(s){
+ if(!s)return;
+ try{await navigator.clipboard.writeText(s);el('live').textContent='已複製。';}
+ catch(e){let m=el('manual');m.hidden=false;m.value=s;m.focus();m.select();el('live').textContent='內容已選取，請按 Ctrl + C。';}
+}
+el('fields').onsubmit=e=>e.preventDefault();
+el('fields').oninput=el('inc').onchange=render;
+el('swap').onclick=()=>{let v=el('left').value;el('left').value=el('right').value;el('right').value=v;render()};
+el('go').onclick=()=>{
+ if(!p)return;
+ if(typeof window.$se==='function'&&pt){
+ el('live').textContent='請查看 Packet Tracer 的存檔結果。';
+ window.$se('lab',p.left,p.right,p.xx,p.includesGW);
+ }else copy(cmd)
+};
+el('one').onclick=()=>{if(p)copy(engine.replace(/function main\(\)\{[^\n]*/, 'function main(){'+cmd+';}'))};
+el('module').onclick=()=>copy(engine);
+el('get').onclick=()=>{
+ if(!p)return;
+ let url=URL.createObjectURL(new Blob(['\uFEFF'+txt.replace(/\n/g,'\r\n')],{type:'text/plain;charset=UTF-8'})),a=document.createElement('a');a.href=url;a.download=p.out+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+};
+el('print').onclick=()=>window.print();
+if(pt){el('setup').open=false;el('go').textContent='在 Packet Tracer 另存 .pkt';el('help').textContent='每次先開啟 Lab12-base.pkt，按鈕會更新目前副本並另存新檔。若無反應，請在 Debug 輸入左方指令。';}
+render();
+</script></body></html>

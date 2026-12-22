@@ -1,0 +1,232 @@
+﻿Packet Tracer Lab 12｜上機考離線筆記
+
+01｜兩小時如何分配
+這份是 12/16 Lab 12 練習的離線筆記，不是正式考題。遇到不同 XX、介面或服務規則，改用題目給的值。只做題目指定的功能，先拿基本連通的分。
+0–15 分：讀題、畫拓樸、填 IP 表；先確認 /25、/27、/29、/30。
+15–45 分：接線、設 Router 與端點位址；每區先 ping 自己的閘道。
+45–75 分：設定 IPv4／IPv6 路由；先看鄰居，再測跨網段。
+75–100 分：照題目完成 SSH、WWW／DNS、郵件等服務。
+100–120 分：測斷線繞路、恢復、留需要的截圖、存指定檔名。
+
+卡住先翻這頁
+・線紅或 ping 不到閘道 → 第 2 頁接線，核對 Port Status、遮罩與 DCE。
+・閘道通、遠端不通 → 第 3–5 頁，查 OSPF 鄰居與雙向路由。
+・IPv4 通、IPv6 不通 → 檢查 ipv6 unicast-routing、端點 /64 與 IPv6 閘道。
+・改走另一條路／要恢復 → 第 6 頁；原練習是 3 → 4 → 3 跳。
+・ping 路由器成功，SSH 登不進去 → 第 6 頁查金鑰、帳密及 VTY。
+・IP 網頁能開、網址不行 → 第 7 頁 DNS；別重做 OSPF。
+・Send 報 SMTP authentication failure → 第 7 頁，查寄件端帳密。
+・做完 → 介面復原、測一次、Router 存設定、Ctrl+S 存 .pkt。
+
+練習已看到：IPv4／IPv6 跨網段、R0 SSH 成功但 Telnet 不能登入、網頁及 DNS、雙向寄信。R1/R2 的 SSH 若題目要求，要各自驗證。若只允許紙本，就印 PDF；若允許電子筆記，考前斷網試開一次。
+
+────────────────────────
+
+02｜拓樸、手動接線、IP 表
+                      WWW / MAIL / DNS
+                            │ SW2
+                            │ G0/0
+                            R1
+                      .170 ╱  ╲ .173
+                     .169 ╱    ╲ .174
+PC0 ─ SW0 ─ G0/0 ─ R0 ────────── R2 ─ G0/0 ─ SW1 ─ PC1
+                      .178      .177
+
+設備：3 台 1941、3 台 2960-24TT、2 台 PC-PT、3 台 Server-PT。
+直通線：PC0、PC1 各接自己的交換器 F0/1；WWW／MAIL／DNS 接 SW2 的 F0/1–3。各交換器 G0/1 接所屬 Router 的 G0/0。
+序列線：Router → Physical 關電 → Slot 0 裝 HWIC-2T → 開電；選 Serial DCE，依下列順序先點 DCE。槽位不同，介面名稱要跟著改。
+R0 S0/0/0 ↔ R1 S0/0/0；R1 S0/0/1 ↔ R2 S0/0/0；R2 S0/0/1 ↔ R0 S0/0/1。
+確認哪端是 DCE：Router# 輸入 show controllers serial 0/0/0（代入實際介面），只有 DCE 端需 clock rate。
+
+IPv4 前綴 200.200.15；IPv6 前綴 2001:db8:cafe。
+網段     IPv4 網路／可用範圍     遮罩末段   IPv4 端點／閘道
+左 LAN   .0/25   .1–.126        128       PC0 .2／R0 .1
+右 LAN   .128/27 .129–.158      224       PC1 .130／R2 .129
+伺服器   .160/29 .161–.166      248       WWW .162、MAIL .163、DNS .164／R1 .161
+R0↔R1    .168/30 .169–.170      252       .169 ↔ .170
+R1↔R2    .172/30 .173–.174      252       .173 ↔ .174
+R2↔R0    .176/30 .177–.178      252       .177 ↔ .178
+
+PC／Server → Desktop → IP Configuration → Static。
+IPv4 遮罩填 255.255.255.末段；DNS Server 填 200.200.15.164（用主機名稱時）。
+IPv6 手填（Prefix Length = 64）：PC0 :1::2／閘道 :1::1；PC1 :2::2／閘道 :2::1。
+WWW :3::2、MAIL :3::3、DNS :3::4，三台 IPv6 閘道皆 :3::1。
+需求 100、15 個主機分別用 /25、/27；/28 只有 14 個可用位址，不夠 15 台。
+
+────────────────────────
+
+03｜Router0 完整逐行設定
+左側 PC0 區。若已在 Config 輸入 IP 並打開介面，可跳過相同的 IP 欄位；以實際插線決定哪端使用 clock rate。若已在 Router#，不用再打 enable。
+enable
+configure terminal
+hostname R0
+ipv6 unicast-routing
+router ospf 1
+ router-id 1.1.1.1
+ network 200.200.15.0 0.0.0.255 area 0
+ passive-interface gigabitEthernet0/0
+ exit
+ipv6 router ospf 1
+ router-id 1.1.1.1
+ passive-interface gigabitEthernet0/0
+ exit
+interface gigabitEthernet0/0
+ ip address 200.200.15.1 255.255.255.128
+ ipv6 address 2001:db8:cafe:1::1/64
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+interface serial0/0/0
+ ip address 200.200.15.169 255.255.255.252
+ ipv6 address 2001:db8:cafe:4::1/64
+ clock rate 64000
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+interface serial0/0/1
+ ip address 200.200.15.178 255.255.255.252
+ ipv6 address 2001:db8:cafe:6::2/64
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+end
+本地測試：PC0 ping 200.200.15.1；R0 ping 200.200.15.170 與 200.200.15.177。
+Router# 檢查：show ip interface brief、show ipv6 interface brief → 使用的介面 up/up；show ip ospf neighbor、show ipv6 ospf neighbor → 三角形都接好時，每台在兩條 Serial 共看到兩個 FULL 鄰居。show ip route、show ipv6 route → 遠端 LAN 應有 OSPF 路由。
+為何這樣設：IPv4 的 network 指令用 wildcard 選中練習 /24 內的介面，不會把各子網改成 /24；IPv6 的 ipv6 ospf 逐介面開啟。passive-interface 讓 LAN 被宣告，但不在那個 LAN 找鄰居。
+
+────────────────────────
+
+04｜Router1 完整逐行設定
+上方伺服器區。若已在 Config 輸入 IP 並打開介面，可跳過相同的 IP 欄位；以實際插線決定哪端使用 clock rate。若已在 Router#，不用再打 enable。
+enable
+configure terminal
+hostname R1
+ipv6 unicast-routing
+router ospf 1
+ router-id 2.2.2.2
+ network 200.200.15.0 0.0.0.255 area 0
+ passive-interface gigabitEthernet0/0
+ exit
+ipv6 router ospf 1
+ router-id 2.2.2.2
+ passive-interface gigabitEthernet0/0
+ exit
+interface gigabitEthernet0/0
+ ip address 200.200.15.161 255.255.255.248
+ ipv6 address 2001:db8:cafe:3::1/64
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+interface serial0/0/0
+ ip address 200.200.15.170 255.255.255.252
+ ipv6 address 2001:db8:cafe:4::2/64
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+interface serial0/0/1
+ ip address 200.200.15.173 255.255.255.252
+ ipv6 address 2001:db8:cafe:5::1/64
+ clock rate 64000
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+end
+本地測試：WWW Server ping 200.200.15.161；R1 ping 200.200.15.169 與 200.200.15.174。
+Router# 檢查：show ip interface brief、show ipv6 interface brief → 使用的介面 up/up；show ip ospf neighbor、show ipv6 ospf neighbor → 三角形都接好時，每台在兩條 Serial 共看到兩個 FULL 鄰居。show ip route、show ipv6 route → 遠端 LAN 應有 OSPF 路由。
+為何這樣設：IPv4 的 network 指令用 wildcard 選中練習 /24 內的介面，不會把各子網改成 /24；IPv6 的 ipv6 ospf 逐介面開啟。passive-interface 讓 LAN 被宣告，但不在那個 LAN 找鄰居。
+
+────────────────────────
+
+05｜Router2 完整逐行設定
+右側 PC1 區。若已在 Config 輸入 IP 並打開介面，可跳過相同的 IP 欄位；以實際插線決定哪端使用 clock rate。若已在 Router#，不用再打 enable。
+enable
+configure terminal
+hostname R2
+ipv6 unicast-routing
+router ospf 1
+ router-id 3.3.3.3
+ network 200.200.15.0 0.0.0.255 area 0
+ passive-interface gigabitEthernet0/0
+ exit
+ipv6 router ospf 1
+ router-id 3.3.3.3
+ passive-interface gigabitEthernet0/0
+ exit
+interface gigabitEthernet0/0
+ ip address 200.200.15.129 255.255.255.224
+ ipv6 address 2001:db8:cafe:2::1/64
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+interface serial0/0/0
+ ip address 200.200.15.174 255.255.255.252
+ ipv6 address 2001:db8:cafe:5::2/64
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+interface serial0/0/1
+ ip address 200.200.15.177 255.255.255.252
+ ipv6 address 2001:db8:cafe:6::1/64
+ clock rate 64000
+ ipv6 ospf 1 area 0
+ no shutdown
+ exit
+end
+本地測試：PC1 ping 200.200.15.129；R2 ping 200.200.15.173 與 200.200.15.178。
+Router# 檢查：show ip interface brief、show ipv6 interface brief → 使用的介面 up/up；show ip ospf neighbor、show ipv6 ospf neighbor → 三角形都接好時，每台在兩條 Serial 共看到兩個 FULL 鄰居。show ip route、show ipv6 route → 遠端 LAN 應有 OSPF 路由。
+為何這樣設：IPv4 的 network 指令用 wildcard 選中練習 /24 內的介面，不會把各子網改成 /24；IPv6 的 ipv6 ospf 逐介面開啟。passive-interface 讓 LAN 被宣告，但不在那個 LAN 找鄰居。
+
+────────────────────────
+
+06｜測通、繞路、SSH
+1. PC0 → Desktop → Command Prompt，先本地，再遠端。
+ping 200.200.15.1
+ping 200.200.15.130
+ping 2001:db8:cafe:1::1
+ping 2001:db8:cafe:2::2
+ping 2001:db8:cafe:3::2
+tracert 200.200.15.130
+tracert 2001:db8:cafe:2::2
+預期：遠端 PC1 和 WWW 能回覆。若只有跨網段失敗，在兩台 Router 看去回路由；若都有，試從目的端 Router ping 當地 PC，確認位址、閘道和線。
+2. 拔線模擬只在練習拓樸做：R0 → Config → Serial0/0/1，把 Port Status 關閉；或用下列 CLI，等路由收斂後由 PC0 重跑 IPv4 tracert。
+configure terminal
+interface serial0/0/1
+ shutdown
+end
+練習原本第 2 跳 .177、共 3 跳。關閉後第 2 跳 .170、共 4 跳。回同一介面改成 no shutdown，重測回到 .177／3 跳。請先復原才存檔。
+3. R0 → CLI，名稱若已設可略過。先把 YOUR_PASSWORD 換成題目指定或自設的練習密碼，不可照抄。金鑰長度出現提示時單獨輸入 2048。
+configure terminal
+hostname R0
+ip domain-name lab12.example
+username labadmin secret YOUR_PASSWORD
+crypto key generate rsa
+ip ssh version 2
+line vty 0 15
+ login local
+ transport input ssh
+end
+show ip ssh
+如果 VTY 範圍不支援，輸入 line vty 0 ? 查裝置支援的編號，再涵蓋所有可用線路。從 PC1 輸入 ssh -l labadmin 200.200.15.1（小寫 L）；輸密碼看到 R0> 即成功。exit 回 PC1，測 telnet 200.200.15.1，應關閉或無法登入。若題目要求其餘兩台，分別用 R1／.161、R2／.129，再各自測通。
+
+────────────────────────
+
+07｜WWW、DNS、郵件、存檔
+1. WWW Server → Services → HTTP → On。從 PC0 → Desktop → Web Browser 開：
+http://200.200.15.162/index.html
+IP 網頁打不開：從 PC0 ping .162 判斷是不是連通問題；ping 通就查 HTTP 是否開啟和首頁是否存在。
+2. DNS Server → Services → DNS → On → 新增 A 記錄：Name = www.lab12.example；Address = 200.200.15.162 → Add。PC0 → Desktop → IP Configuration → DNS Server = 200.200.15.164。再測：
+http://www.lab12.example/index.html
+若 IP 可開但網址不能，先 ping .164 再核對 A 記錄、端點的 DNS 欄和拼字。
+3. MAIL Server → Services → EMAIL → SMTP & POP3 都 On → Domain Name = lab12.com → Set。新增 pc0、pc1，各設練習密碼；確認帳號出現在清單。
+PC0／PC1 → Desktop → Email → Configure Mail：
+Email Address：pc0@lab12.com／pc1@lab12.com。
+Incoming & Outgoing Mail Server：兩欄皆 200.200.15.163。
+User Name：pc0／pc1（小寫，最後是數字）；Password：各自 MAIL Server 帳號的密碼。
+按 Save，PC0 → Compose → 寄給 pc1@lab12.com → Send；PC1 → Receive。再回信給 PC0，由 PC0 按 Receive。兩端都看到收到才算互寄。
+・Invalid email address entered：用完整 @lab12.com，不能只填網域。練習機拒絕 @lab12.example；網頁網址仍是 www.lab12.example。
+・SMTP authentication failure（按 Send 時）：先查寄件者自己的帳密、SMTP 開關及 Outgoing Server；不是先改別台 PC。
+・寄信成功但收不到：先按 Receive，再查收件端 POP3、Incoming Server、帳密及收件地址。
+4. 交檔前：恢復測試中關閉的介面，重測跨網段、必要服務與路徑。每台已修改 Router 在 # 提示字元執行：
+copy running-config startup-config
+目標檔名提示按 Enter。再 Ctrl+S／File → Save As，存老師指定檔名及位置，確認能開。這份筆記不代表可以帶原練習 .pkt 進考場。
+

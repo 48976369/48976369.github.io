@@ -1,0 +1,288 @@
+﻿LAB 12  |  Cisco Packet Tracer  |  離線指令與填表速查
+配合 Lab12-Guide.pdf。若考場只准紙本，PDF 已列出建置指令。
+Ctrl+F 搜尋 [R0] [R1] [R2] [HOST] [SSH] [WEB] [MAIL] [TEST] [DOWN] [UP] [SAVE]。
+
+本例依本次實作，將 XX 改為 41，從全新 1941 建立。先讀題，依考題替換位址、埠號、帳密與指定協定。
+若只改 IPv4 第三段，搜尋完整 200.200.41. 再換成題目的前 3 段及結尾的點。
+IPv6 採六個獨立 /64，前綴 2001:db8:cafe:1::/64 至 2001:db8:cafe:6::/64。
+依 PDF 第 2 頁接線，每台裝 HWIC-2T。若實機為 serial0/1/x，按該台實際孔位替換。
+clock rate 64000 只放在 DCE。若接線方向相反，移到同一條線的另一端。
+若 IOS 不支援 OSPFv3 內的 passive-interface，略過該行，三個介面的 ipv6 ospf 仍要做。
+每次只取同一段英文指令。Router> 從 enable 開始，Router# 從 configure terminal 開始。
+CLI 初啟設定精靈回答 no 後按 Enter。貼上時用 CLI 的 Paste，逐段檢查有無 % 錯誤。
+從空白新建時依序完成 [R0] [R1] [R2]。完成一台會回到 #。看到 --More-- 用空白鍵翻頁。
+
+=================================================================
+[R0]  左下 Router0  |  PDF 第 4 頁  |  新建雙棧 + OSPFv2 / OSPFv3
+=================================================================
+
+enable
+configure terminal
+hostname R0
+ipv6 unicast-routing
+interface gigabitEthernet0/0
+ip address 200.200.41.1 255.255.255.128
+ipv6 address 2001:db8:cafe:1::1/64
+no shutdown
+exit
+interface serial0/0/0
+ip address 200.200.41.169 255.255.255.252
+ipv6 address 2001:db8:cafe:4::1/64
+clock rate 64000
+no shutdown
+exit
+interface serial0/0/1
+ip address 200.200.41.178 255.255.255.252
+ipv6 address 2001:db8:cafe:6::2/64
+no shutdown
+exit
+router ospf 1
+router-id 1.1.1.1
+network 200.200.41.0 0.0.0.255 area 0
+passive-interface gigabitEthernet0/0
+exit
+ipv6 router ospf 1
+router-id 1.1.1.1
+passive-interface gigabitEthernet0/0
+exit
+interface gigabitEthernet0/0
+ipv6 ospf 1 area 0
+exit
+interface serial0/0/0
+ipv6 ospf 1 area 0
+exit
+interface serial0/0/1
+ipv6 ospf 1 area 0
+end
+
+
+=================================================================
+[R1]  上方 Router1  |  PDF 第 5 頁  |  新建雙棧 + OSPFv2 / OSPFv3
+=================================================================
+
+enable
+configure terminal
+hostname R1
+ipv6 unicast-routing
+interface gigabitEthernet0/0
+ip address 200.200.41.161 255.255.255.248
+ipv6 address 2001:db8:cafe:3::1/64
+no shutdown
+exit
+interface serial0/0/0
+ip address 200.200.41.170 255.255.255.252
+ipv6 address 2001:db8:cafe:4::2/64
+no shutdown
+exit
+interface serial0/0/1
+ip address 200.200.41.173 255.255.255.252
+ipv6 address 2001:db8:cafe:5::1/64
+clock rate 64000
+no shutdown
+exit
+router ospf 1
+router-id 2.2.2.2
+network 200.200.41.0 0.0.0.255 area 0
+passive-interface gigabitEthernet0/0
+exit
+ipv6 router ospf 1
+router-id 2.2.2.2
+passive-interface gigabitEthernet0/0
+exit
+interface gigabitEthernet0/0
+ipv6 ospf 1 area 0
+exit
+interface serial0/0/0
+ipv6 ospf 1 area 0
+exit
+interface serial0/0/1
+ipv6 ospf 1 area 0
+end
+
+
+=================================================================
+[R2]  右下 Router2  |  PDF 第 6 頁  |  新建雙棧 + OSPFv2 / OSPFv3
+=================================================================
+
+enable
+configure terminal
+hostname R2
+ipv6 unicast-routing
+interface gigabitEthernet0/0
+ip address 200.200.41.129 255.255.255.224
+ipv6 address 2001:db8:cafe:2::1/64
+no shutdown
+exit
+interface serial0/0/0
+ip address 200.200.41.174 255.255.255.252
+ipv6 address 2001:db8:cafe:5::2/64
+no shutdown
+exit
+interface serial0/0/1
+ip address 200.200.41.177 255.255.255.252
+ipv6 address 2001:db8:cafe:6::1/64
+clock rate 64000
+no shutdown
+exit
+router ospf 1
+router-id 3.3.3.3
+network 200.200.41.0 0.0.0.255 area 0
+passive-interface gigabitEthernet0/0
+exit
+ipv6 router ospf 1
+router-id 3.3.3.3
+passive-interface gigabitEthernet0/0
+exit
+interface gigabitEthernet0/0
+ipv6 ospf 1 area 0
+exit
+interface serial0/0/0
+ipv6 ospf 1 area 0
+exit
+interface serial0/0/1
+ipv6 ospf 1 area 0
+end
+
+
+=================================================================
+[HOST]  五台終端  |  Desktop > IP Configuration > Static  |  PDF 第 3 頁
+=================================================================
+PC0   IPv4 200.200.41.2     Mask 255.255.255.128   Gateway 200.200.41.1
+      IPv6 2001:db8:cafe:1::2   Prefix Length 64   Gateway 2001:db8:cafe:1::1
+PC1   IPv4 200.200.41.130   Mask 255.255.255.224   Gateway 200.200.41.129
+      IPv6 2001:db8:cafe:2::2   Prefix Length 64   Gateway 2001:db8:cafe:2::1
+WWW   IPv4 200.200.41.162   Mask 255.255.255.248   Gateway 200.200.41.161
+      IPv6 2001:db8:cafe:3::2   Prefix Length 64   Gateway 2001:db8:cafe:3::1
+MAIL  IPv4 200.200.41.163   Mask 255.255.255.248   Gateway 200.200.41.161
+      IPv6 2001:db8:cafe:3::3   Prefix Length 64   Gateway 2001:db8:cafe:3::1
+DNS   IPv4 200.200.41.164   Mask 255.255.255.248   Gateway 200.200.41.161
+      IPv6 2001:db8:cafe:3::4   Prefix Length 64   Gateway 2001:db8:cafe:3::1
+PC0、PC1 的 IPv4 DNS Server 填 200.200.41.164。
+三台 Server 依序為 WWW .162 / MAIL .163 / DNS .164，閘道是 .161。
+
+=================================================================
+[SSH]  每台要管理的 Router 在 # 各做一次  |  PDF 第 7 頁
+=================================================================
+已用前面指令取名 R0、R1、R2。先將 <SSH_PASSWORD> 整段連同尖括號換成自行設定的密碼，再輸入指令。
+第一段在 # 開始，停在金鑰長度提示。已經有金鑰且 SSH 正常可直接查 show ip ssh。
+
+configure terminal
+ip domain-name lab12.example
+username labadmin secret <SSH_PASSWORD>
+crypto key generate rsa
+
+畫面問 How many bits in the modulus 時，單獨輸入下一行並按 Enter。
+
+2048
+
+等回到 (config)# 再輸入第二段。若 VTY 範圍報錯，先用 line vty 0 ? 查可用最大編號。
+
+ip ssh version 2
+line vty 0 15
+login local
+transport input ssh
+end
+show ip ssh
+
+在 PC 的 Command Prompt 一次測一台。輸入密碼時沒有回顯，登入後輸入 exit 再測下一台。
+PC1 -> R0
+ssh -l labadmin 200.200.41.1
+PC0 -> R1
+ssh -l labadmin 200.200.41.161
+PC0 -> R2
+ssh -l labadmin 200.200.41.129
+從 PC1 測 Telnet，預期無法進入登入模式。
+telnet 200.200.41.1
+
+=================================================================
+[WEB]  WWW、DNS  |  PDF 第 8 頁
+=================================================================
+WWW Server > Services > HTTP > On，確認有 index.html。
+DNS Server > Services > DNS > On。Name = www.lab12.example / Type = A Record / Address = 200.200.41.162 > Add。
+PC0、PC1 的 Desktop > Web Browser 先輸入第一行，成功再試第二行。
+http://200.200.41.162/index.html
+http://www.lab12.example/index.html
+
+=================================================================
+[MAIL]  互寄信  |  PDF 第 9 頁
+=================================================================
+MAIL Server > Services > EMAIL > SMTP On / POP3 On。Domain Name 填 lab12.com，按 Set。
+以下尖括號內的內容都需換成自訂值，請移除括號。收發信用同一帳號在 MAIL Server 設的密碼。
+新增 pc0 / <PC0_MAIL_PASSWORD> 後按 +。PC0 > Desktop > Email > Configure Mail
+Email Address = pc0@lab12.com   User Name = pc0   Password = <PC0_MAIL_PASSWORD>
+新增 pc1 / <PC1_MAIL_PASSWORD> 後按 +。PC1 > Desktop > Email > Configure Mail
+Email Address = pc1@lab12.com   User Name = pc1   Password = <PC1_MAIL_PASSWORD>
+Incoming 及 Outgoing 都填 200.200.41.163 > Save。
+PC0 > Compose > To = pc1@lab12.com > Send。PC1 > Receive > Reply > Send。PC0 > Receive。
+
+=================================================================
+[TEST]  個別執行，等每一條跑完  |  PDF 第 10 頁
+=================================================================
+三台路由器在 # 執行，每個協定應各有兩個 FULL 鄰居。
+
+show ip interface brief
+show ipv6 interface brief
+show ip ospf neighbor
+show ipv6 ospf neighbor
+show ip route
+show ipv6 route
+
+檢查 Serial 時脈方向，若出現分頁可按 q 結束。
+show controllers serial 0/0/0
+show controllers serial 0/0/1
+
+在 PC0 逐行執行，最後的 nslookup 如版本不支援就改用 ping www.lab12.example。
+
+ping 200.200.41.1
+ping 200.200.41.130
+ping 200.200.41.162
+ping 200.200.41.163
+ping 200.200.41.164
+ping 2001:db8:cafe:1::1
+ping 2001:db8:cafe:2::2
+ping 2001:db8:cafe:3::2
+ping 2001:db8:cafe:3::3
+ping 2001:db8:cafe:3::4
+tracert 200.200.41.130
+tracert 2001:db8:cafe:2::2
+nslookup www.lab12.example
+
+在 PC1 測回程。
+ping 200.200.41.2
+ping 2001:db8:cafe:1::2
+
+=================================================================
+[DOWN]  斷線  |  R0 的 #  |  PDF 第 11 頁
+=================================================================
+先在 PC0 做正常 tracert，確認下方直連線的 R0 端為 .178。暫停該埠後，等路由更新。
+
+configure terminal
+interface serial0/0/1
+shutdown
+end
+
+在 PC0 測。IPv4 參考 .1 > .170 > .174 > .130。
+tracert 200.200.41.130
+tracert 2001:db8:cafe:2::2
+
+=================================================================
+[UP]  恢復直連  |  R0 的 #
+=================================================================
+
+configure terminal
+interface serial0/0/1
+no shutdown
+end
+
+PC0 等待直連恢復後檢查，IPv4 參考 .1 > .177 > .130。
+tracert 200.200.41.130
+tracert 2001:db8:cafe:2::2
+
+=================================================================
+[SAVE]  每台路由器 # 各做一次，回到 Packet Tracer 再存 .pkt
+=================================================================
+
+copy running-config startup-config
+
+遇到 Destination filename [startup-config]? 按 Enter，確認 [OK]。
+Packet Tracer > File > Save As 依題目命名，Ctrl + S 更新。
